@@ -6,6 +6,15 @@ Este repositorio documenta cómo convertí una red doméstica real en una red **
 
 ![Arquitectura de la red](docs/arquitectura.png)
 
+## Demo en vivo
+
+![Demo: el firewall bloquea un ataque desde el IoT y el respaldo entra en acción cuando cae el proveedor](docs/demo.gif)
+
+- **Página interactiva:** [rihuall-star.github.io/mikrotik-homelab/web](https://rihuall-star.github.io/mikrotik-homelab/web/). Toca un segmento para ver qué puede alcanzar, y simula un ataque, un corte del proveedor o un equipo desconocido. También se abre localmente con doble clic en [`docs/web/index.html`](docs/web/index.html).
+- **Video de 40 segundos** con sonido: [`docs/video/red-casa-linkedin.mp4`](docs/video/red-casa-linkedin.mp4).
+
+El tráfico, las tasas y los equipos de las VLAN 40 a 90 de la demo son emulados.
+
 ## El punto de partida
 
 | Antes | Después |
@@ -41,7 +50,9 @@ router/config/    configuración exportada y anonimizada, por tema (redes, firew
 router/scripts/   scripts de RouterOS: alertas Telegram, métricas Grafana, copias, reversión
 grafana/          dashboard para importar en Grafana Cloud
 reporte/          reporte HTML de dominios por equipo (Python + SQLite)
-docs/             diagramas draw.io (actual, con marcas, segmentado, futurista con tráfico animado)
+docs/diagramas/   diagramas draw.io (actual, con marcas, segmentado, futurista con tráfico animado) y sus generadores
+docs/web/         página interactiva (index.html) y el script que la arma desde la plantilla
+docs/video/       video para LinkedIn y los scripts que lo graban y le sintetizan la banda sonora
 docs/lecciones-routeros.md   lo que aprendí a golpes con el lenguaje de scripts de RouterOS
 ```
 

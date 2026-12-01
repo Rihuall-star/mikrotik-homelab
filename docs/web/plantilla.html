@@ -1,0 +1,447 @@
+<title>Red Casa en vivo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: consola de operaciones — cabecera con métricas vivas, diagrama SVG a la izquierda, panel de inspección a la derecha.
+   Look único y deliberado: noche azul con neón (no hay versión clara). */
+:root {
+  color-scheme: dark;
+  --bg: #070B1A; --panel: #0D1530; --panel-2: #111C3D; --line: #1E2A55;
+  --fg: #E6F1FF; --muted: #8FA3C7;
+  --cian: #00E5FF; --magenta: #FF2BD6; --lima: #39FF14; --ambar: #FFB000; --violeta: #9D7BFF; --rojo: #FF3B5C; --azul: #3D8BFF; --gris: #8FA3C7;
+  --display: "Orbitron", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--body); font-size: 14px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 32px;
+  background-image: radial-gradient(1200px 600px at 70% -10%, rgba(61,139,255,.12), transparent 60%), linear-gradient(rgba(0,229,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,255,.035) 1px, transparent 1px);
+  background-size: auto, 32px 32px, 32px 32px; }
+.wrap { max-width: 1500px; margin: 0 auto; display: grid; gap: 16px; }
+header { display: grid; gap: 10px; justify-items: center; text-align: center; }
+h1 { font-family: var(--display); font-weight: 700; letter-spacing: .08em; font-size: clamp(18px, 2.6vw, 30px); margin: 0; color: var(--cian); text-wrap: balance; text-shadow: 0 0 18px rgba(0,229,255,.45); }
+.sub { color: var(--muted); margin: 0; max-width: 70ch; text-wrap: balance; }
+.stats { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; min-width: 140px; display: grid; gap: 2px; }
+.stat b { font-family: var(--mono); font-size: 20px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+button.sim, button.chip { font: 600 12px var(--body); letter-spacing: .04em; border-radius: 999px; cursor: pointer; transition: box-shadow .2s, background .2s, opacity .2s; }
+button.sim { padding: 8px 14px; color: var(--bg); border: 0; }
+button.sim:hover { box-shadow: 0 0 14px currentColor; }
+button.sim.ataque { background: var(--rojo); color: #fff; }
+button.sim.corte { background: var(--ambar); }
+button.sim.nuevo { background: var(--cian); }
+button.sim.pausa { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+button.chip { padding: 5px 12px; background: transparent; color: var(--c); border: 1px solid var(--c); }
+button.chip[aria-pressed="false"] { opacity: .35; }
+button:focus-visible, .hit:focus-visible { outline: 2px solid var(--cian); outline-offset: 3px; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.stage { background: rgba(9,15,36,.85); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; }
+.stage svg { display: block; width: 100%; min-width: 760px; height: auto; }
+aside { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 14px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+aside h2 { font-family: var(--display); font-size: 15px; letter-spacing: .06em; margin: 0; color: var(--sel, var(--cian)); text-wrap: balance; }
+.tag { display: inline-block; font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.tag.real { color: var(--lima); } .tag.emu { color: var(--muted); }
+dl { margin: 0; display: grid; gap: 8px; }
+dt { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+dd { margin: 0; }
+.legend { display: grid; gap: 6px; font-size: 12px; }
+.legend div { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 26px; height: 3px; border-radius: 2px; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.feed { display: grid; gap: 8px; max-height: 260px; overflow-y: auto; }
+.msg { background: var(--panel-2); border: 1px solid var(--line); border-left: 3px solid var(--c, var(--cian)); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; animation: entra .35s ease-out; }
+.msg small { display: block; color: var(--muted); font-family: var(--mono); font-size: 10.5px; }
+.vacio { color: var(--muted); font-size: 12.5px; }
+@keyframes entra { from { transform: translateY(-6px); opacity: .2; } to { transform: none; opacity: 1; } }
+.nota { color: var(--muted); font-size: 11.5px; text-align: center; margin: 0; }
+/* SVG */
+.hit { cursor: pointer; }
+.zone rect.box { transition: opacity .3s, stroke-width .2s; }
+.dim { opacity: .18; transition: opacity .3s; }
+.lit rect.box { stroke-width: 3; filter: drop-shadow(0 0 10px var(--zc)); }
+@media (prefers-reduced-motion: reduce) { .msg { animation: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>RED DOMÉSTICA · SEGMENTADA · OBSERVADA</h1>
+    <p class="sub">9 VLANs, firewall entre segmentos, DNS filtrado, QoS, métricas en Grafana Cloud y alertas en Telegram. Toca un segmento o un equipo para ver sus reglas; el tráfico es emulado.</p>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="s-trafico">0,0 Mbps</b><span>Tráfico emulado</span></div>
+      <div class="stat"><b id="s-bloqueos">0</b><span>Bloqueados por el firewall</span></div>
+      <div class="stat"><b id="s-alertas">0</b><span>Alertas a Telegram</span></div>
+      <div class="stat"><b id="s-wan" style="color: var(--lima)">EN LÍNEA</b><span>Proveedor</span></div>
+    </div>
+    <div class="controls">
+      <button class="sim ataque" id="b-ataque" type="button">Simular ataque IoT → PC</button>
+      <button class="sim corte" id="b-corte" type="button">Simular corte del proveedor</button>
+      <button class="sim nuevo" id="b-nuevo" type="button">Conectar equipo desconocido</button>
+      <button class="sim pausa" id="b-pausa" type="button" aria-pressed="false">Pausar tráfico</button>
+    </div>
+    <div class="controls" id="filtros" aria-label="Clases de tráfico"></div>
+  </header>
+
+  <div class="main">
+    <div class="stage"><svg id="mapa" viewBox="0 0 1320 1270" role="img" aria-label="Diagrama de la red segmentada con tráfico emulado"></svg></div>
+    <aside id="panel" aria-live="polite">
+      <div id="detalle"></div>
+      <div>
+        <h2 style="font-size: 12px; margin-bottom: 8px;">ALERTAS (TELEGRAM)</h2>
+        <div class="feed" id="feed"><p class="vacio">Aún no hay alertas. Prueba una simulación.</p></div>
+      </div>
+      <div class="legend" id="leyenda"></div>
+    </aside>
+  </div>
+  <p class="nota">Tasas y equipos de las VLAN 40 a 90 emulados con fines ilustrativos. Logos: Simple Icons, marcas registradas de sus dueños.</p>
+</div>
+
+<script>
+const LOGOS = __LOGOS__;
+const C = { datos: '#00E5FF', video: '#FF2BD6', voz: '#39FF14', iot: '#FFB000', impresion: '#9D7BFF', bloqueo: '#FF3B5C', azul: '#3D8BFF', gris: '#8FA3C7', acceso: '#FF3B5C' };
+const CLASES = [
+  ['datos', 'Datos de usuarios'], ['video', 'Video'], ['voz', 'Voz IP'], ['iot', 'Telemetría IoT'], ['impresion', 'Impresión']
+];
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('mapa');
+const el = (tag, attrs = {}, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- íconos neón (trazo, relleno oscuro) ---------- */
+const F = '#0E1A3A';
+function icono(g, tipo, x, y, w, h, c) {
+  const s = { fill: F, stroke: c, 'stroke-width': 2, 'stroke-linejoin': 'round' };
+  const cx = x + w / 2, cy = y + h / 2;
+  const P = (d, extra = {}) => el('path', { d, ...s, ...extra }, g);
+  const R = (rx, ry, rw, rh, r = 4, extra = {}) => el('rect', { x: rx, y: ry, width: rw, height: rh, rx: r, ...s, ...extra }, g);
+  switch (tipo) {
+    case 'nube': P(`M${x+22} ${y+h-8} a18 18 0 0 1 2-36 a26 26 0 0 1 48-8 a20 20 0 0 1 30 20 a14 14 0 0 1-4 24 z`); break;
+    case 'modem': R(x, y + h * .45, w, h * .5, 8); P(`M${x+w*.25} ${y+h*.45} l-8 -${h*.4} M${x+w*.75} ${y+h*.45} l8 -${h*.4}`, { fill: 'none' });
+      [.3, .45, .6].forEach(f => el('circle', { cx: x + w * f, cy: y + h * .7, r: 3, fill: c }, g)); break;
+    case 'antena': P(`M${x+8} ${y+10} a${w*.5} ${w*.5} 0 0 0 ${w*.6} ${h*.62} z`); P(`M${cx} ${cy+8} l-10 ${h*.42} h20 z`); el('circle', { cx: x + w * .55, cy: y + h * .25, r: 4, fill: c }, g); break;
+    case 'celular': R(x, y, w, h, 7); el('circle', { cx, cy: y + h - 8, r: 2.5, fill: c }, g); break;
+    case 'usb': R(x, y + h * .3, w, h * .7, 5); R(x + w * .2, y, w * .6, h * .3, 2); break;
+    case 'ap': P(`M${x} ${y+h*.62} q${w/2} ${h*.38} ${w} 0 v-${h*.14} q-${w/2} ${h*.3} -${w} 0 z`);
+      [14, 26, 38].forEach((r, i) => el('path', { d: `M${cx-r*.7} ${y+h*.42-i*4} a${r} ${r} 0 0 1 ${r*1.4} 0`, fill: 'none', stroke: c, 'stroke-width': 2, opacity: 1 - i * .25 }, g)); break;
+    case 'pc': R(x, y, w, h * .68, 5); P(`M${cx-8} ${y+h*.68} l-6 ${h*.22} h28 l-6 -${h*.22}`); break;
+    case 'laptop': R(x + w * .1, y, w * .8, h * .72, 4); P(`M${x} ${y+h} l${w*.1} -${h*.24} h${w*.8} l${w*.1} ${h*.24} z`); break;
+    case 'tablet': R(x, y, w, h, 7); el('circle', { cx: x + w - 7, cy, r: 2.5, fill: c }, g); break;
+    case 'usuarios': el('circle', { cx: cx - 10, cy: y + 16, r: 11, ...s }, g); el('circle', { cx: cx + 12, cy: y + 20, r: 9, ...s }, g);
+      P(`M${x} ${y+h} q4 -${h*.5} ${w*.42} -${h*.5} q${w*.36} 0 ${w*.42} ${h*.5} z`); break;
+    case 'tv': R(x, y, w, h * .78, 4); P(`M${cx-12} ${y+h} h24 l-4 -${h*.22} h-16 z`); break;
+    case 'refri': R(x, y, w, h, 6); P(`M${x} ${y+h*.36} h${w}`, { fill: 'none' }); R(x + w * .72, y + 8, 4, 14, 2, { fill: c }); R(x + w * .72, y + h * .46, 4, 22, 2, { fill: c }); break;
+    case 'lavadora': R(x, y, w, h, 6); P(`M${x} ${y+h*.22} h${w}`, { fill: 'none' }); el('circle', { cx, cy: y + h * .6, r: Math.min(w, h) * .27, ...s }, g);
+      el('circle', { cx, cy: y + h * .6, r: Math.min(w, h) * .15, fill: 'none', stroke: C.video, 'stroke-width': 2 }, g); break;
+    case 'parlante': R(x + w * .15, y, w * .7, h, 14); [.3, .5, .7].forEach(f => el('circle', { cx, cy: y + h * f, r: 2.5, fill: c }, g)); break;
+    case 'impresora': R(x + w * .2, y, w * .6, h * .3, 2); R(x, y + h * .28, w, h * .45, 6); R(x + w * .2, y + h * .65, w * .6, h * .35, 2); break;
+    case 'camara': P(`M${x} ${y+h*.15} h${w*.75} l${w*.25} ${h*.2} v${h*.25} l-${w*.25} ${h*.2} h-${w*.75} z`); P(`M${x+w*.35} ${y+h*.8} v${h*.2} h${w*.3}`, { fill: 'none' }); el('circle', { cx: x + w * .82, cy: y + h * .45, r: 3, fill: c }, g); break;
+    case 'nvr': R(x, y, w, h, 4); [.12, .22, .32].forEach(f => el('circle', { cx: x + w * f, cy, r: 2.5, fill: c }, g)); break;
+    case 'telefono': R(x, y + h * .35, w, h * .65, 6); P(`M${x+4} ${y+h*.3} q0 -${h*.3} ${w*.2} -${h*.3} h${w*.6} q${w*.2} 0 ${w*.2} ${h*.3}`); R(x + w * .3, y + h * .55, w * .4, h * .3, 2); break;
+    case 'biometrico': R(x, y, w, h, 6); [8, 13, 18].forEach(r => el('path', { d: `M${cx-r} ${cy+6} a${r} ${r} 0 0 1 ${r*2} 0`, fill: 'none', stroke: c, 'stroke-width': 1.6 }, g)); break;
+    case 'cerradura': P(`M${x+w*.25} ${y+h*.45} v-${h*.15} a${w*.25} ${w*.25} 0 0 1 ${w*.5} 0 v${h*.15}`, { fill: 'none' }); R(x, y + h * .45, w, h * .55, 6); el('circle', { cx, cy: y + h * .7, r: 4, fill: c }, g); break;
+  }
+}
+
+/* ---------- modelo: nodos, zonas y enlaces (coordenadas del diagrama draw.io) ---------- */
+const N = {}; // id -> {x,y,w,h,...}
+function nodo(id, o) { N[id] = o; return o; }
+// borde de la red (existente)
+nodo('internet', { tipo: 'nube', x: 40, y: 112, w: 120, h: 76, t: 'Internet', d: 'fibra del proveedor', real: true, info: 'Salida a internet por la fibra del proveedor.' });
+nodo('huawei', { tipo: 'modem', x: 230, y: 104, w: 90, h: 76, t: 'Módem Huawei', d: 'ONT · NAT #1', marca: 'huawei', real: true, info: 'Módem del proveedor. Primer NAT. Se apaga cada noche, por eso existe el respaldo por celular.' });
+nodo('litebeam', { tipo: 'antena', x: 410, y: 104, w: 76, h: 76, t: 'LiteBeam M5', d: 'antena 5 GHz · bridge', marca: 'ubiquiti', real: true, info: 'Enlace inalámbrico de 5 GHz hasta el módem: 150 Mbps físicos, ≈ 60 reales. Es el cuello de botella de la red.' });
+nodo('router', { tipo: 'caja', x: 600, y: 124, w: 170, h: 50, t: 'MIKROTIK hEX', d: 'RouterOS 7.25', marca: 'mikrotik', real: true, color: C.azul, info: 'Núcleo: firewall entre VLANs (denegar por defecto), DHCP y DNS filtrado por VLAN, bloqueo de DoH/DoT, QoS (voz > video > resto), scripts de alertas, métricas y copias.' });
+nodo('celular', { tipo: 'celular', x: 452, y: 250, w: 32, h: 62, t: 'Celular Android', d: 'respaldo USB', marca: 'android', real: true, color: C.iot, info: 'Respaldo por anclaje USB: si cae el proveedor, solo el tráfico propio del router (alertas, métricas, DNS) sale por los datos móviles.' });
+nodo('usb', { tipo: 'usb', x: 799, y: 228, w: 26, h: 52, t: 'Memoria USB', d: 'log DNS + copias', real: true, color: C.gris, info: 'Registro DNS persistente (≈ 1,5 años con rotación) y copias semanales de la configuración.' });
+nodo('grafana', { tipo: 'logo', x: 1212, y: 98, w: 52, h: 52, t: 'Grafana Cloud', d: 'métricas c/ minuto', marca: 'grafana', real: true, info: 'Recibe métricas cada minuto (tráfico, latencia, CPU, temperatura, bloqueos). Si el router deja de reportar 5 minutos, avisa por Telegram por su cuenta.' });
+nodo('telegram', { tipo: 'logo', x: 1212, y: 240, w: 52, h: 52, t: 'Bot de Telegram', d: 'alertas en tiempo real', marca: 'telegram', real: true, info: 'Avisa de cortes de internet (con su duración), reinicios, accesos al router, intentos fallidos y equipos nuevos.' });
+nodo('switch', { tipo: 'caja', x: 600, y: 320, w: 170, h: 44, t: 'SWITCH PoE', d: 'propuesto · troncal', real: false, color: C.azul, info: 'Propuesto: switch gestionable con PoE para cámaras, teléfonos IP y control de acceso. Recibe la troncal con las VLAN 10 a 90.' });
+nodo('ap', { tipo: 'ap', x: 958, y: 300, w: 90, h: 64, t: 'Access Point con VLAN', d: 'propuesto: hAP ax lite', marca: 'mikrotik', real: false, color: C.azul, info: 'Propuesto: un SSID por VLAN (Personal, IoT, Invitados). El TP-Link actual no puede separar redes.' });
+
+const SEG = { x: 40, y: 450, w: 1250, h: 800 };
+const COL = [55, 473, 891], FILA = [500, 750, 1000], ZW = 370, ZH = 230;
+const Z = {
+  z10: { c: 0, f: 0, n: 'VLAN 10 · CONFIABLE', color: C.datos, real: true, clase: 'datos', mbps: 8, puede: 'Todos los segmentos (administración de la red)', destinos: ['z20','z30','z40','z50','z60','z70','z80','z90','internet'], traf: 'Navegación y trabajo · ≈ 8 Mbps' },
+  z20: { c: 1, f: 0, n: 'VLAN 20 · PERSONAL', color: C.datos, real: true, clase: 'datos', mbps: 12, puede: 'Internet, la impresora (70) y transmitir a la TV (30)', destinos: ['z70','z30','internet'], traf: 'Redes sociales y video · ≈ 12 Mbps' },
+  z90: { c: 2, f: 0, n: 'VLAN 90 · INVITADOS', color: C.gris, real: false, clase: 'datos', mbps: 3, puede: 'Solo internet, con tope de 10 Mbps', destinos: ['internet'], traf: '≈ 3 Mbps' },
+  z30: { c: 0, f: 1, n: 'VLAN 30 · IoT ENTRETENIMIENTO', color: C.video, real: true, clase: 'video', mbps: 8, puede: 'Solo internet; al router solo DNS y DHCP', destinos: ['internet'], traf: 'Streaming 1080p · ≈ 8 Mbps' },
+  z40: { c: 1, f: 1, n: 'VLAN 40 · IoT HOGAR', color: C.iot, real: false, clase: 'iot', mbps: .05, puede: 'Solo la nube de cada fabricante', destinos: ['internet'], traf: 'Telemetría · ≈ 50 kbps' },
+  z70: { c: 2, f: 1, n: 'VLAN 70 · IMPRESIÓN', color: C.impresion, real: false, clase: 'impresion', mbps: .5, puede: 'Nada: solo recibe trabajos de las VLAN 10 y 20', destinos: [], traf: 'Ráfagas al imprimir' },
+  z50: { c: 0, f: 2, n: 'VLAN 50 · VIDEOVIGILANCIA', color: C.video, real: false, clase: 'video', mbps: 12, puede: 'Solo el NVR. Sin internet', destinos: [], traf: '3 × 4 Mbps → NVR (local)' },
+  z60: { c: 1, f: 2, n: 'VLAN 60 · TELEFONÍA IP', color: C.voz, real: false, clase: 'voz', mbps: .2, puede: 'Solo el proveedor SIP, con QoS de máxima prioridad', destinos: ['internet'], traf: '≈ 100 kbps por llamada' },
+  z80: { c: 2, f: 2, n: 'VLAN 80 · CONTROL DE ACCESO', color: C.acceso, real: false, clase: 'datos', mbps: .01, puede: 'Nada: aislada. Cada apertura o intento fallido avisa a Telegram', destinos: [], traf: 'Eventos de acceso' },
+};
+for (const k in Z) { const z = Z[k]; z.x = COL[z.c]; z.y = FILA[z.f]; z.w = ZW; z.h = ZH; }
+const dev = (zona, id, tipo, rx, ry, w, h, t, d, marca, extra = {}) => nodo(id, { zona, tipo, x: Z[zona].x + rx, y: Z[zona].y + ry, w, h, t, d, marca, color: Z[zona].color, real: Z[zona].real, ...extra });
+dev('z10', 'pc', 'pc', 50, 50, 80, 70, 'PC de trabajo', 'administra la red');
+dev('z10', 'laptop', 'laptop', 230, 64, 90, 52, 'Laptop', '', null, { real: false });
+dev('z20', 'samsung', 'celular', 45, 50, 34, 66, 'Samsung', '', 'samsung');
+dev('z20', 'xiaomi', 'celular', 150, 50, 34, 66, 'Xiaomi', '', 'xiaomi');
+dev('z20', 'tablet', 'tablet', 250, 58, 80, 56, 'Tablet', 'iPad', 'apple');
+dev('z90', 'visitas', 'usuarios', 60, 48, 64, 70, 'Visitas', '', null);
+dev('z30', 'tv', 'tv', 60, 56, 76, 60, 'Smart TV', '', 'samsung');
+dev('z30', 'chromecast', 'tv', 230, 56, 76, 60, 'Chromecast', 'QoS 15 Mbps', 'google');
+dev('z40', 'refri', 'refri', 40, 46, 46, 72, 'Refrigeradora', '', 'lg');
+dev('z40', 'lavadora', 'lavadora', 160, 50, 58, 68, 'Lavadora', '', 'bosch');
+dev('z40', 'parlante', 'parlante', 292, 54, 40, 60, 'Altavoz', 'asistente', 'googlehome');
+dev('z70', 'impresora', 'impresora', 60, 44, 80, 76, 'Impresora', '', 'hp');
+dev('z50', 'cam1', 'camara', 15, 52, 66, 46, 'Cámara', 'entrada', null);
+dev('z50', 'cam2', 'camara', 100, 52, 66, 46, 'Cámara', 'patio', null);
+dev('z50', 'cam3', 'camara', 185, 52, 66, 46, 'Timbre', 'con cámara', 'ring');
+dev('z50', 'nvr', 'nvr', 275, 138, 80, 30, 'NVR', 'grabador local', null);
+dev('z60', 'tel1', 'telefono', 50, 50, 66, 62, 'Teléfono IP', 'sala', 'cisco');
+dev('z60', 'tel2', 'telefono', 220, 50, 66, 62, 'Teléfono IP', 'estudio', 'cisco');
+dev('z80', 'bio', 'biometrico', 50, 46, 44, 72, 'Lectora biométrica', 'huella', null);
+dev('z80', 'puerta', 'cerradura', 230, 46, 56, 72, 'Cerradura', 'puerta principal', null);
+
+const BUS_A = 449, BUS_B = 867, BUS_TOP = 500, BUS_BOT = 1230;
+const filaY = f => FILA[f] + ZH / 2;
+// enlaces: puntos absolutos, clase de tráfico, tasa (partículas/s), estilo
+const L = [];
+const link = (id, pts, clase, tasa, o = {}) => L.push({ id, pts, clase, tasa, ...o });
+link('wan1', [[160, 150], [230, 150]], 'datos', 3, { grupo: 'wan', ancho: 3 });
+link('wan2', [[320, 146], [410, 146]], 'datos', 3, { grupo: 'wan', ancho: 3, color: C.bloqueo, punteada: true, etiqueta: [365, 132, 'Wi-Fi 5 GHz · ≈ 60 Mbps'] });
+link('wan3', [[486, 146], [600, 146]], 'datos', 3, { grupo: 'wan', ancho: 3, etiqueta: [543, 136, 'WAN'] });
+link('respaldo', [[484, 270], [640, 270], [640, 174]], 'iot', 1.5, { grupo: 'respaldo', punteada: true, inactivo: true, etiqueta: [560, 262, 'respaldo'] });
+link('usb', [[770, 166], [812, 166], [812, 228]], null, 0, { color: C.gris });
+link('nucleo-g', [[770, 138], [880, 138], [880, 124], [1212, 124]], 'iot', .8, { grupo: 'nube', etiqueta: [1046, 114, 'métricas · HTTPS'] });
+link('g-t', [[1238, 194], [1238, 232]], 'iot', 0, { punteada: true, etiqueta: [1248, 216, 'si calla', 'start'] });
+link('nucleo-t', [[770, 160], [1180, 160], [1180, 266], [1212, 266]], 'datos', .5, { grupo: 'nube', etiqueta: [1110, 152, 'alertas'] });
+link('troncal', [[685, 174], [685, 320]], 'datos', 6, { ancho: 4, color: C.azul, etiqueta: [692, 252, 'troncal VLAN 10–90', 'start'] });
+link('ap', [[770, 342], [958, 342]], 'datos', 3, { punteada: true, color: C.azul });
+link('busA', [[BUS_A, BUS_BOT], [BUS_A, 420], [640, 420], [640, 364]], 'datos', 4, { ancho: 3, sobreBus: true });
+link('busB', [[BUS_B, BUS_BOT], [BUS_B, 420], [730, 420], [730, 364]], 'datos', 4, { ancho: 3, sobreBus: true });
+link('ssid', [[1048, 332], [1110, 332], [1110, 450]], 'datos', 2, { punteada: true, color: C.azul, etiqueta: [1118, 400, 'SSIDs: Personal · IoT · Invitados', 'start'] });
+const zonaBus = (z) => { const Zz = Z[z], y = filaY(Zz.f); return Zz.c === 0 ? [[Zz.x + ZW, y], [BUS_A, y]] : Zz.c === 1 ? [[Zz.x + ZW, y], [BUS_B, y]] : [[Zz.x, y], [BUS_B, y]]; };
+for (const z in Z) link('bus-' + z, zonaBus(z), Z[z].clase, Math.max(.6, Math.min(4, Z[z].mbps / 3)), { zona: z, color: Z[z].color, ancho: 3 });
+const cam = (id, x) => [[N[id].x + 4, N[id].y + N[id].h], [N[id].x + 4, N.nvr.y + 15], [N.nvr.x, N.nvr.y + 15]];
+link('c1', cam('cam1'), 'video', 2.5, { zona: 'z50' }); link('c2', cam('cam2'), 'video', 2.5, { zona: 'z50' }); link('c3', cam('cam3'), 'video', 2.5, { zona: 'z50' });
+link('llamada', [[N.tel1.x + 66, N.tel1.y + 40], [N.tel2.x, N.tel2.y + 40]], 'voz', 3, { zona: 'z60', doble: true, etiqueta: [Z.z60.x + 185, N.tel1.y + 30, 'llamada interna'] });
+link('abrir', [[N.bio.x + 44, N.bio.y + 36], [N.puerta.x, N.bio.y + 36]], 'datos', .4, { zona: 'z80', color: C.acceso, etiqueta: [Z.z80.x + 162, N.bio.y + 26, 'abrir'] });
+link('impresion', [[Z.z20.x + ZW - 30, Z.z20.y + ZH], [Z.z20.x + ZW - 30, Z.z70.y - 10], [Z.z70.x + 40, Z.z70.y - 10], [Z.z70.x + 40, Z.z70.y]], 'impresion', .5, { zona: 'z20' });
+// intento bloqueado (solo se anima al simular)
+const BLOQ = [[Z.z30.x + 74, Z.z30.y], [Z.z10.x + 74, Z.z10.y + ZH]];
+
+/* ---------- dibujo ---------- */
+const defs = el('defs');
+defs.innerHTML = `<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>`;
+const capaZonas = el('g'), capaLineas = el('g'), capaNodos = el('g'), capaParticulas = el('g', { filter: 'url(#glow)' }), capaFx = el('g');
+const txt = (x, y, s, o = {}, g = capaNodos) => { const t = el('text', { x, y, 'font-family': o.mono ? 'JetBrains Mono, monospace' : (o.display ? 'Orbitron, sans-serif' : 'IBM Plex Sans, sans-serif'), 'font-size': o.size || 12, 'font-weight': o.weight || 400, fill: o.fill || '#E6F1FF', 'text-anchor': o.anchor || 'middle', ...(o.attrs || {}) }, g); t.textContent = s; return t; };
+
+// contenedor de segmentos y caja de servicios del núcleo
+el('rect', { x: SEG.x, y: SEG.y, width: SEG.w, height: SEG.h, rx: 14, fill: '#090F24', stroke: '#2B3A6B', 'stroke-width': 1.5 }, capaZonas);
+txt(SEG.x + 20, SEG.y + 30, 'SEGMENTOS (VLAN) · cada flujo pasa por el firewall del núcleo', { anchor: 'start', display: true, size: 13, weight: 700, fill: '#8FA3C7' }, capaZonas);
+// buses troncales
+[BUS_A, BUS_B].forEach((bx, i) => { el('rect', { x: bx - 4, y: BUS_TOP, width: 8, height: BUS_BOT - BUS_TOP, rx: 4, fill: C.datos, opacity: .55 }, capaZonas); txt(bx, BUS_TOP - 8, i ? 'BUS B' : 'BUS A', { display: true, size: 10, weight: 700, fill: C.datos }, capaZonas); });
+
+const zonaG = {};
+for (const k in Z) {
+  const z = Z[k];
+  const g = el('g', { class: 'zone hit', tabindex: 0, role: 'button', 'aria-label': z.n, style: `--zc:${z.color}` }, capaZonas);
+  el('rect', { class: 'box', x: z.x, y: z.y, width: ZW, height: ZH, rx: 12, fill: '#0D1530', stroke: z.color, 'stroke-width': 2, 'stroke-dasharray': z.real ? '' : '7 4' }, g);
+  txt(z.x + 14, z.y + 22, z.n, { anchor: 'start', display: true, size: 12, weight: 700, fill: z.color }, g);
+  txt(z.x + 14, z.y + ZH - 16, `Tráfico emulado: ${z.traf}`, { anchor: 'start', size: 10.5, fill: z.color, attrs: { opacity: .9 } }, g);
+  g.addEventListener('click', () => seleccionar(k)); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); seleccionar(k); } });
+  zonaG[k] = g;
+}
+
+// enlaces
+const ruta = pts => 'M' + pts.map(p => p.join(' ')).join(' L');
+for (const l of L) {
+  const color = l.color || C[l.clase] || C.gris;
+  l.el = el('path', { d: ruta(l.pts), fill: 'none', stroke: color, 'stroke-width': l.ancho || 2, 'stroke-dasharray': l.punteada ? '6 5' : '', opacity: l.inactivo ? .25 : .55, 'marker-end': l.doble || !l.clase ? '' : 'url(#flecha)', 'stroke-linejoin': 'round' }, capaLineas);
+  if (l.etiqueta) txt(l.etiqueta[0], l.etiqueta[1], l.etiqueta[2], { size: 10, fill: color, anchor: l.etiqueta[3] || 'middle' }, capaLineas);
+  // longitud acumulada para mover partículas
+  l.seg = []; l.len = 0;
+  for (let i = 1; i < l.pts.length; i++) { const [a, b] = [l.pts[i - 1], l.pts[i]]; const d = Math.hypot(b[0] - a[0], b[1] - a[1]); l.seg.push({ a, b, d, ini: l.len }); l.len += d; }
+}
+const bloqueo = el('path', { d: ruta(BLOQ), fill: 'none', stroke: C.bloqueo, 'stroke-width': 3, 'stroke-dasharray': '6 5', opacity: .35 }, capaLineas);
+txt(BLOQ[0][0] + 10, BLOQ[0][1] - 6, '✕ IoT → Confiable', { anchor: 'start', size: 10, fill: C.bloqueo }, capaLineas);
+
+// nodos
+const nodoG = {};
+for (const id in N) {
+  const n = N[id], color = n.color || C.datos;
+  const g = el('g', { class: 'hit', tabindex: 0, role: 'button', 'aria-label': n.t }, capaNodos);
+  el('rect', { x: n.x - 6, y: n.y - 6, width: n.w + 12, height: n.h + 40, fill: 'transparent' }, g);
+  if (n.tipo === 'caja') {
+    el('rect', { x: n.x, y: n.y, width: n.w, height: n.h, rx: 10, fill: '#0E1A3A', stroke: color, 'stroke-width': 2.5, 'stroke-dasharray': n.real ? '' : '7 4', filter: 'url(#glow)' }, g);
+    txt(n.x + n.w / 2, n.y + n.h / 2 - 1, n.t, { display: true, size: 13, weight: 700, fill: color }, g);
+    txt(n.x + n.w / 2, n.y + n.h / 2 + 14, n.d, { size: 10, fill: '#8FA3C7' }, g);
+  } else if (n.tipo === 'logo') {
+    el('rect', { x: n.x - 6, y: n.y - 6, width: n.w + 12, height: n.h + 12, rx: 12, fill: '#fff', stroke: C.datos, 'stroke-width': 2 }, g);
+    el('image', { href: LOGOS[n.marca], x: n.x, y: n.y, width: n.w, height: n.h }, g);
+    txt(n.x + n.w / 2, n.y + n.h + 22, n.t, { weight: 600, size: 12 }, g); txt(n.x + n.w / 2, n.y + n.h + 36, n.d, { size: 10, fill: '#8FA3C7' }, g);
+  } else {
+    const ig = el('g', { opacity: n.real ? 1 : .92 }, g);
+    icono(ig, n.tipo, n.x, n.y, n.w, n.h, color);
+    if (!n.real) ig.setAttribute('stroke-dasharray', '4 3');
+    txt(n.x + n.w / 2, n.y + n.h + 16, n.t, { weight: 600, size: 11.5 }, g);
+    if (n.d) txt(n.x + n.w / 2, n.y + n.h + 29, n.d, { size: 9.5, fill: '#8FA3C7' }, g);
+  }
+  if (n.marca && n.tipo !== 'logo') {
+    el('circle', { cx: n.x + n.w - 2, cy: n.y - 2, r: 12, fill: '#fff', stroke: color, 'stroke-width': 1 }, g);
+    el('image', { href: LOGOS[n.marca], x: n.x + n.w - 10, y: n.y - 10, width: 16, height: 16 }, g);
+  }
+  g.addEventListener('click', e => { e.stopPropagation(); seleccionar(id); });
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); seleccionar(id); } });
+  nodoG[id] = g;
+}
+// caja de servicios del núcleo
+(() => {
+  const g = el('g', { class: 'hit', tabindex: 0, role: 'button', 'aria-label': 'Servicios del núcleo' }, capaNodos);
+  el('rect', { x: 880, y: 190, width: 280, height: 112, rx: 10, fill: '#0D1530', stroke: C.azul, 'stroke-width': 2 }, g);
+  txt(894, 210, 'NÚCLEO · SERVICIOS', { anchor: 'start', display: true, size: 11, weight: 700, fill: C.datos }, g);
+  ['Firewall entre VLANs (denegar por defecto)', 'DHCP + DNS filtrado por VLAN', 'Bloqueo de DoH / DoT', 'QoS: voz > video > resto', 'Scripts: alertas, métricas, copias']
+    .forEach((s, i) => txt(894, 229 + i * 15, '• ' + s, { anchor: 'start', size: 10.5 }, g));
+  el('path', { d: 'M770 150 H790 V246 H880', fill: 'none', stroke: C.azul, 'stroke-width': 1.5, opacity: .5 }, capaLineas);
+  g.addEventListener('click', e => { e.stopPropagation(); seleccionar('router'); });
+})();
+
+/* ---------- partículas ---------- */
+const activas = Object.fromEntries(CLASES.map(([k]) => [k, true]));
+let pausa = false, wanCaida = false;
+const parts = [];
+function pos(l, t) { const d = t * l.len; const s = l.seg.find(s => d <= s.ini + s.d) || l.seg[l.seg.length - 1]; const f = s.d ? (d - s.ini) / s.d : 0; return [s.a[0] + (s.b[0] - s.a[0]) * f, s.a[1] + (s.b[1] - s.a[1]) * f]; }
+function emitir(l, color, vel = 160, r = 3.2, alFinal) {
+  const c = el('circle', { r, fill: color }, capaParticulas);
+  parts.push({ l, c, t: 0, v: vel / l.len, alFinal });
+}
+function activo(l) {
+  if (!l.clase || l.tasa === 0) return false;
+  if (!activas[l.clase]) return false;
+  if (l.grupo === 'wan' && wanCaida) return false;
+  if (l.grupo === 'respaldo') return wanCaida;
+  return true;
+}
+let ultimo = performance.now();
+function cuadro(ahora) {
+  const dt = Math.min(.05, (ahora - ultimo) / 1000); ultimo = ahora;
+  if (!pausa && !reduce) {
+    for (const l of L) if (activo(l) && Math.random() < l.tasa * dt) emitir(l, l.color || C[l.clase]);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]; p.t += p.v * dt;
+      if (p.t >= 1) { p.c.remove(); parts.splice(i, 1); p.alFinal && p.alFinal(); continue; }
+      const [x, y] = pos(p.l, p.t); p.c.setAttribute('cx', x); p.c.setAttribute('cy', y);
+    }
+  }
+  requestAnimationFrame(cuadro);
+}
+requestAnimationFrame(cuadro);
+
+/* ---------- métricas emuladas ---------- */
+let bloqueos = 0, alertas = 0;
+const fmt = n => n.toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+setInterval(() => {
+  if (pausa) return;
+  let total = 0;
+  for (const k in Z) if (activas[Z[k].clase]) total += Z[k].mbps * (0.75 + Math.random() * 0.5);
+  if (wanCaida) total = 0.4 + Math.random() * 0.3;
+  document.getElementById('s-trafico').textContent = fmt(total) + ' Mbps';
+  if (Math.random() < .15) { bloqueos++; pintarContadores(); }
+}, 1000);
+function pintarContadores() { document.getElementById('s-bloqueos').textContent = bloqueos.toLocaleString('es-PE'); document.getElementById('s-alertas').textContent = alertas; }
+
+/* ---------- alertas estilo Telegram ---------- */
+const feed = document.getElementById('feed');
+function alerta(texto, color) {
+  alertas++; pintarContadores();
+  const vacio = feed.querySelector('.vacio'); if (vacio) vacio.remove();
+  const m = document.createElement('div'); m.className = 'msg'; m.style.setProperty('--c', color);
+  const hora = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  m.innerHTML = `<small>Red Casa · ${hora}</small>`; m.append(texto);
+  feed.prepend(m);
+  // destello en el bot de Telegram
+  const t = N.telegram; const halo = el('rect', { x: t.x - 10, y: t.y - 10, width: t.w + 20, height: t.h + 20, rx: 14, fill: 'none', stroke: color, 'stroke-width': 3, filter: 'url(#glow)' }, capaFx);
+  setTimeout(() => halo.remove(), 900);
+}
+
+/* ---------- simulaciones ---------- */
+function explosion(x, y) {
+  const g = el('g', {}, capaFx);
+  el('circle', { cx: x, cy: y, r: 6, fill: 'none', stroke: C.bloqueo, 'stroke-width': 3, filter: 'url(#glow)' }, g).animate?.([{ r: 6, opacity: 1 }, { r: 34, opacity: 0 }], { duration: 700, easing: 'ease-out' });
+  txt(x, y + 6, '✕', { size: 22, weight: 700, fill: C.bloqueo }, g);
+  setTimeout(() => g.remove(), 900);
+}
+document.getElementById('b-ataque').addEventListener('click', () => {
+  const l = { pts: BLOQ, seg: [], len: 0 };
+  for (let i = 1; i < BLOQ.length; i++) { const [a, b] = [BLOQ[i - 1], BLOQ[i]]; const d = Math.hypot(b[0] - a[0], b[1] - a[1]); l.seg.push({ a, b, d, ini: l.len }); l.len += d; }
+  bloqueo.setAttribute('opacity', 1);
+  const fin = () => { const [x, y] = BLOQ[1]; explosion(x, y); bloqueos++; pintarContadores(); bloqueo.setAttribute('opacity', .35);
+    alerta('⚠️ El firewall bloqueó una conexión de la VLAN 30 (IoT) hacia la PC de trabajo (VLAN 10).', C.bloqueo); };
+  if (reduce || pausa) fin(); else emitir(l, C.bloqueo, 60, 5, fin);
+});
+let corteTimer = null;
+document.getElementById('b-corte').addEventListener('click', e => {
+  if (wanCaida) return;
+  const boton = e.currentTarget;   // dentro del temporizador e.currentTarget ya es null
+  wanCaida = true; boton.disabled = true;
+  const wan = document.getElementById('s-wan'); wan.textContent = 'CAÍDO'; wan.style.color = C.bloqueo;
+  L.filter(l => l.grupo === 'wan').forEach(l => l.el.setAttribute('opacity', .15));
+  const r = L.find(l => l.id === 'respaldo'); r.el.setAttribute('opacity', .9);
+  alerta('🔴 Internet caído. Se activó el respaldo por celular: solo el router usa los datos móviles.', C.bloqueo);
+  const inicio = Date.now();
+  corteTimer = setTimeout(() => {
+    wanCaida = false; boton.disabled = false; wan.textContent = 'EN LÍNEA'; wan.style.color = C.voz;
+    L.filter(l => l.grupo === 'wan').forEach(l => l.el.setAttribute('opacity', .55)); r.el.setAttribute('opacity', .25);
+    alerta(`🟢 Internet restablecido. Estuvo caído ${Math.round((Date.now() - inicio) / 1000)} s.`, C.voz);
+  }, 7000);
+});
+let visitas = 0;
+document.getElementById('b-nuevo').addEventListener('click', () => {
+  visitas++;
+  const z = Z.z90, x = z.x + 200 + (visitas % 4) * 38, y = z.y + 150;
+  const g = el('g', {}, capaFx);
+  icono(g, 'celular', x, y - 26, 20, 38, C.iot);
+  g.animate?.([{ opacity: 0 }, { opacity: 1 }, { opacity: .3 }, { opacity: 1 }], { duration: 1200 });
+  setTimeout(() => g.remove(), 9000);
+  alerta(`🆕 Equipo nuevo en la red · VLAN 90 Invitados · MAC 02:00:5E:${(16 + visitas).toString(16).toUpperCase()}:A1:B${visitas % 10} (emulada). Solo tiene internet.`, C.iot);
+});
+document.getElementById('b-pausa').addEventListener('click', e => {
+  pausa = !pausa; e.currentTarget.setAttribute('aria-pressed', pausa); e.currentTarget.textContent = pausa ? 'Reanudar tráfico' : 'Pausar tráfico';
+});
+
+/* ---------- filtros y leyenda ---------- */
+const filtros = document.getElementById('filtros');
+for (const [k, nombre] of CLASES) {
+  const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.style.setProperty('--c', C[k]); b.setAttribute('aria-pressed', 'true'); b.textContent = nombre;
+  b.addEventListener('click', () => { activas[k] = !activas[k]; b.setAttribute('aria-pressed', activas[k]); });
+  filtros.append(b);
+}
+document.getElementById('leyenda').innerHTML = CLASES.map(([k, n]) => `<div style="--c:${C[k]}"><i></i>${n}</div>`).join('') +
+  `<div style="--c:${C.bloqueo}"><i></i>Bloqueado por el firewall</div><div style="--c:#8FA3C7"><i style="background: repeating-linear-gradient(90deg, #8FA3C7 0 5px, transparent 5px 9px); box-shadow: none"></i>Borde punteado: emulado o propuesto</div>`;
+
+/* ---------- selección: panel de detalle + resaltado de destinos permitidos ---------- */
+const detalle = document.getElementById('detalle');
+function limpiar() { for (const k in zonaG) zonaG[k].classList.remove('dim', 'lit'); for (const k in nodoG) nodoG[k].classList.remove('dim'); }
+function seleccionar(id) {
+  limpiar();
+  const esZona = !!Z[id], n = N[id], zk = esZona ? id : n && n.zona, z = zk && Z[zk];
+  const color = (esZona ? z.color : n.color) || C.datos;
+  detalle.style.setProperty('--sel', color);
+  if (z) {
+    const ok = new Set([zk, ...z.destinos]);
+    for (const k in zonaG) { if (k === zk) zonaG[k].classList.add('lit'); else if (!ok.has(k)) zonaG[k].classList.add('dim'); }
+    for (const k in nodoG) { const nz = N[k].zona; if (nz && !ok.has(nz)) nodoG[k].classList.add('dim'); }
+  }
+  const titulo = esZona ? z.n : n.t;
+  const real = esZona ? z.real : n.real;
+  let html = `<h2>${titulo}</h2><div><span class="tag ${real ? 'real' : 'emu'}">${real ? 'Existente' : 'Emulado / propuesto'}</span></div><dl>`;
+  if (!esZona && n.d) html += `<dt>Equipo</dt><dd>${n.d}</dd>`;
+  if (!esZona && n.info) html += `<dt>Función</dt><dd>${n.info}</dd>`;
+  if (z) html += `${esZona ? '' : `<dt>Segmento</dt><dd>${z.n}</dd>`}<dt>Puede llegar a</dt><dd>${z.puede}</dd><dt>Tráfico emulado</dt><dd>${z.traf}</dd>`;
+  html += `</dl><button class="sim pausa" type="button" id="b-limpiar">Ver toda la red</button>`;
+  detalle.innerHTML = html;
+  document.getElementById('b-limpiar').addEventListener('click', inicio);
+}
+function inicio() {
+  limpiar(); detalle.style.setProperty('--sel', C.datos);
+  detalle.innerHTML = `<h2>TODA LA RED</h2><dl><dt>Cómo leerla</dt><dd>Cada partícula es tráfico emulado; su color indica la clase. Toca un segmento para ver qué puede alcanzar: el resto se atenúa.</dd>
+  <dt>Regla de oro</dt><dd>Todo pasa por el firewall del núcleo. Lo que no está permitido, se bloquea.</dd></dl>`;
+}
+svg.addEventListener('click', e => { if (e.target === svg) inicio(); });
+inicio();
+</script>

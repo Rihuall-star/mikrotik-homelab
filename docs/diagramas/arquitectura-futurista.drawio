@@ -1,11 +1,11 @@
 <mxfile host="app.diagrams.net" agent="Claude Code">
   <diagram id="arquitectura-futurista" name="Arquitectura futurista">
-    <mxGraphModel dx="2049" dy="1077" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1760" pageHeight="1300" background="#070B1A" math="0" shadow="0">
+    <mxGraphModel dx="2438" dy="1281" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1760" pageHeight="1300" background="#070B1A" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="v1" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontColor=#00E5FF;fontStyle=1;fontFamily=Orbitron;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DOrbitron;" value="&lt;span style=&quot;font-size: 24px;&quot;&gt;RED DOMÉSTICA · SEGMENTADA · OBSERVADA&lt;/span&gt;&lt;br&gt;&lt;font color=&quot;#8FA3C7&quot; style=&quot;font-size: 12px; font-family: Helvetica;&quot;&gt;9 VLANs · firewall entre segmentos · DNS filtrado · QoS · Grafana Cloud · Telegram&lt;/font&gt;" vertex="1">
-          <mxGeometry height="64" width="1201" x="40" y="20" as="geometry" />
+        <mxCell id="v1" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontColor=#00E5FF;fontStyle=1;fontFamily=Orbitron;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DOrbitron;" value="&lt;span style=&quot;font-size: 24px;&quot;&gt;RED DOMÉSTICA · SEGMENTADA · OBSERVADA&lt;/span&gt;&lt;br&gt;&lt;font color=&quot;#8FA3C7&quot; style=&quot;font-size: 12px; font-family: Helvetica;&quot;&gt;9 VLANs · firewall entre segmentos · DNS filtrado · QoS · Grafana Cloud · Telegram&lt;/font&gt;" vertex="1">
+          <mxGeometry height="64" width="1201" x="207" y="18" as="geometry" />
         </mxCell>
         <mxCell id="v2" parent="1" style="html=1;shape=mxgraph.networks.cloud;fillColor=#0E1A3A;strokeColor=#00E5FF;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;fontSize=11;fontColor=#E6F1FF;" value="&lt;b&gt;INTERNET&lt;/b&gt;&lt;br&gt;&lt;font color=&#39;#8FA3C7&#39; style=&#39;font-size: 10px;&#39;&gt;fibra&lt;/font&gt;" vertex="1">
           <mxGeometry height="70" width="120" x="40" y="120" as="geometry" />
