@@ -1,0 +1,20 @@
+# Secretos: nunca deben subirse
+*.token
+*.key
+*.pem
+id_*
+*.backup
+*.cfg
+
+# Datos personales del reporte (historial de navegación de la casa)
+*.sqlite
+*.db
+reportes/
+datos/
+lista_bloqueo.txt
+
+# Archivos temporales
+__pycache__/
+*.pyc
+*.esc
+.env
