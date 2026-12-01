@@ -7,6 +7,8 @@ Este repositorio documenta cómo convertí una red doméstica real en una red **
 ![Arquitectura de la red](docs/arquitectura.png)
 
 ## Demo en vivo
+https://github.com/user-attachments/assets/aa233386-0fc0-4e73-aeed-dfb2b6cbe544
+
 
 ![Demo: el firewall bloquea un ataque desde el IoT y el respaldo entra en acción cuando cae el proveedor](docs/demo.gif)
 
